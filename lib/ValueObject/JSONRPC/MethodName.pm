@@ -5,7 +5,7 @@ use parent 'ValueObject::JSONRPC';
 
 use Moo;
 use Types::Standard qw(Str);
-use Scalar::Util    qw(looks_like_number blessed);
+use B ();
 use namespace::clean;
 use ValueObject::JSONRPC::X;
 
@@ -17,16 +17,19 @@ has 'value' => (
       # must be non-empty
       return 0 unless length $_ > 0;
 
-      # reject purely-numeric literals (e.g. "123")
-      return 0 if $_ =~ /\A[+-]?\d+(?:\.\d+)?\z/;
-
-      # reject names starting with 'rpc.'
-      return 0 if $_ =~ /\Arpc\./;
+      # must be a string, not a number (a JSON number decodes without POK).
+      # The content may still look numeric: "123" is a valid method name.
+      return 0 unless B::svref_2object(\$_)->FLAGS & B::SVf_POK;
 
       return 1;
     }
   ),
 );
+
+# Names beginning with 'rpc.' are reserved for rpc-internal methods and
+# extensions. They are valid method names; a server that does not implement
+# them answers with Method not found (-32601) and the request's id.
+sub is_reserved { $_[0]->value =~ /\Arpc\./ ? 1 : 0 }
 
 around new => \&ValueObject::JSONRPC::X::wrap_new;
 
@@ -51,9 +54,15 @@ ValueObject::JSONRPC::MethodName — JSON-RPC method name value object
 =head1 DESCRIPTION
 
 Immutable, read-only value object representing the JSON-RPC C<method>
-member. Per the JSON-RPC 2.0 specification the method MUST be a
-non-empty string and names beginning with C<rpc.> are reserved and
-therefore rejected.
+member. Per the JSON-RPC 2.0 specification the method is a String;
+this implementation requires it to be non-empty. Its content is not
+restricted otherwise: a numeric-looking string such as C<"123"> is a
+valid name, but a Perl number (e.g. a JSON number) is rejected.
+
+Names beginning with C<rpc.> are reserved for rpc-internal methods and
+extensions. They are accepted (see L</is_reserved>), so that a received
+request can be answered with Method not found (-32601) and its C<id>
+instead of being rejected as an Invalid Request.
 
 This implementation also rejects leading/trailing whitespace,
 control characters, leading/trailing dots, and empty segments (two
@@ -64,13 +73,16 @@ stringification; only plain scalar strings are accepted.
 
 =head2 new
 
-Constructor. Requires C<value> which must be a non-empty string and not
-begin with C<rpc.>. Otherwise the constructor dies with a message
-containing the phrase "JSON-RPC method name".
+Constructor. Requires C<value> which must be a non-empty string.
+Otherwise the constructor throws L<ValueObject::JSONRPC::X::InvalidRequest>.
 
 =head2 value
 
 Accessor that returns the method name string.
+
+=head2 is_reserved
+
+Returns 1 if the name begins with C<rpc.>, 0 otherwise.
 
 =head2 equals($other)
 

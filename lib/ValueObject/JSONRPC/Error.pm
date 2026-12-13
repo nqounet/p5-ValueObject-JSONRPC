@@ -23,8 +23,8 @@ has 'message' => (
   required => 1,
   isa      => sub {
     my $m = $_[0];
-    unless (defined $m && !ref $m && length $m) {
-      die qq{JSON-RPC error message must be a non-empty string};
+    unless (defined $m && !ref $m) {
+      die qq{JSON-RPC error message must be a string};
     }
   },
 );
@@ -77,7 +77,8 @@ ValueObject::JSONRPC::Error — JSON-RPC error value object
 =head1 DESCRIPTION
 
 Value object representing the JSON-RPC C<error> structure. It holds
-a `code` (L<ValueObject::JSONRPC::Code>), a textual `message` and
+a `code` (L<ValueObject::JSONRPC::Code>), a textual `message` (any
+string, including the empty string) and
 optional `data` that may be any JSON value.
 
 =head1 METHODS

@@ -57,6 +57,11 @@ our @ISA = ('ValueObject::JSONRPC::X');
 sub code  {-32600}
 sub title {'Invalid Request'}
 
+package ValueObject::JSONRPC::X::MethodNotFound;
+our @ISA = ('ValueObject::JSONRPC::X');
+sub code  {-32601}
+sub title {'Method not found'}
+
 package ValueObject::JSONRPC::X::InvalidParams;
 our @ISA = ('ValueObject::JSONRPC::X');
 sub code  {-32602}
@@ -94,6 +99,12 @@ Thrown by L<ValueObject::JSONRPC::Codec> when the text is not JSON; no value obj
 =item C<X::InvalidRequest> (-32600)
 
 Any invalid value except C<Params>.
+
+=item C<X::MethodNotFound> (-32601)
+
+No value object throws it. Provided for dispatchers, e.g. for a method
+that is not registered or a reserved C<rpc.> name that is not implemented
+(see L<ValueObject::JSONRPC::MethodName/is_reserved>).
 
 =item C<X::InvalidParams> (-32602)
 

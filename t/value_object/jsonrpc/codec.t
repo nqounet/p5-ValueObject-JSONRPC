@@ -65,6 +65,20 @@ subtest 'spec examples: invalid input' => sub {
   is x_of('{"jsonrpc":"2.0","method":"foo","id":1,"params":1}')->to_error->code->value, -32602, 'to_error bridge';
 };
 
+subtest 'method names and error messages accepted by the spec' => sub {
+  my $r = $codec->decode('{"jsonrpc":"2.0","method":"rpc.discover","id":7}');
+  isa_ok $r, ["${PKG}::Request"], 'reserved rpc. name decodes';
+  ok $r->method->is_reserved, 'flagged as reserved';
+  is $r->id->value, 7, 'id kept for a Method not found response';
+
+  $r = $codec->decode('{"jsonrpc":"2.0","method":"123","id":1}');
+  is $r->method->value, '123', 'numeric-looking string method';
+  ok same($codec->encode($r), '{"jsonrpc":"2.0","method":"123","id":1}'), 'encodes back as a string';
+
+  $r = $codec->decode('{"jsonrpc":"2.0","error":{"code":-32000,"message":""},"id":1}');
+  is $r->error->message, '', 'empty error message';
+};
+
 subtest 'spec example: batch with invalid elements' => sub {
   my $r = $codec->decode(<<'J');
 [

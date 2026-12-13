@@ -29,12 +29,27 @@ subtest 'invalid method names are rejected' => sub {
   like dies { $CLASS->new(value => JSON::PP::true) },  qr/did not pass type constraint/, 'true rejected';
   like dies { $CLASS->new(value => JSON::PP::false) }, qr/did not pass type constraint/, 'false rejected';
 
-  like dies { $CLASS->new(value => 'rpc.test') }, qr/did not pass type constraint/, 'names starting with "rpc." rejected';
+  like dies { $CLASS->new(value => 1) },    qr/did not pass type constraint/, 'number rejected';
+  like dies { $CLASS->new(value => -1.5) }, qr/did not pass type constraint/, 'decimal number rejected';
+  my $json_num = JSON::PP->new->decode('{"m":1}')->{m};
+  like dies { $CLASS->new(value => $json_num) }, qr/did not pass type constraint/, 'JSON number rejected';
+};
 
-  like dies { $CLASS->new(value => 1) },     qr/did not pass type constraint/, 'numeric value rejected';
-  like dies { $CLASS->new(value => '1') },   qr/did not pass type constraint/, 'numeric like value rejected';
-  like dies { $CLASS->new(value => '-1.5') }, qr/did not pass type constraint/, 'signed decimal rejected';
-  ok lives { $CLASS->new(value => '1a') }, 'alphanumeric still accepted';
+subtest 'numeric-looking strings are valid method names' => sub {
+  is $CLASS->new(value => '1')->value,    '1';
+  is $CLASS->new(value => '123')->value,  '123';
+  is $CLASS->new(value => '-1.5')->value, '-1.5';
+  is $CLASS->new(value => '1a')->value,   '1a';
+  is $CLASS->new(value => JSON::PP->new->decode('{"m":"123"}')->{m})->value, '123', 'JSON string "123"';
+};
+
+subtest 'reserved rpc. names are accepted and flagged' => sub {
+  my $r = $CLASS->new(value => 'rpc.discover');
+  is $r->value, 'rpc.discover';
+  ok $r->is_reserved, 'rpc. prefix is reserved';
+  ok !$CLASS->new(value => 'math.add')->is_reserved, 'ordinary name';
+  ok !$CLASS->new(value => 'rpc')->is_reserved,      'no dot';
+  ok !$CLASS->new(value => 'xrpc.a')->is_reserved,   'not a prefix';
 };
 
 subtest 'leading/trailing whitespace' => sub {
