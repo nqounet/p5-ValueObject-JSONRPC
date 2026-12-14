@@ -59,7 +59,9 @@ value: scalar, array, object or null.
 
 A JSON value is C<undef> (null), a string, a finite number,
 C<JSON::PP::Boolean> (or C<\1> / C<\0>), or an array/hash reference whose
-elements are JSON values. Anything else, nested or not (code refs, globs,
+elements are JSON values. Perl's own booleans (C<!!1>, C<!!0>) are booleans
+only on perl 5.36 and later; on older perls JSON::PP sends them as C<1> and
+C<"">, and they compare accordingly. Anything else, nested or not (code refs, globs,
 other objects, circular references, Inf / NaN), is rejected.
 
 The constructor keeps a deep copy, and the accessor returns a fresh deep
