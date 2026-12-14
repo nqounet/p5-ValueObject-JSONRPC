@@ -18,7 +18,7 @@ has 'value' => (
     (ArrayRef | HashRef)->assert_valid($_[0]);
     my $err = do {
       local $@;
-      eval { ValueObject::JSONRPC::_json_clone($_[0], 'params'); 1 } ? undef : $@;
+      eval { ValueObject::JSONRPC::_json_check($_[0], 'params'); 1 } ? undef : $@;
     };
     die "JSON-RPC params must contain only JSON values: $err" if $err;
   },

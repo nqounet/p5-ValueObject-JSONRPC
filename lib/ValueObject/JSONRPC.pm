@@ -51,6 +51,13 @@ sub _json_clone_or_keep {
   return $@ ? $v : $copy;
 }
 
+# 検証のみ（コピーを作らない）。JSON 値でなければ、どこが悪いかを示すメッセージで die する
+sub _json_check {
+  my ($v, $path) = @_;
+  return 1 if eval { _json_clone($v, $path, undef, 1); 1 };
+  _json_clone($v, $path);    # 失敗時だけ、位置付きのメッセージを得るためにもう一度たどる
+}
+
 # 数値として有限か（Inf / NaN でないか）
 sub _is_finite { my ($v) = @_; !($v != $v || $v == $INF || $v == -$INF) }
 
@@ -58,7 +65,8 @@ sub _is_finite { my ($v) = @_; !($v != $v || $v == $INF || $v == -$INF) }
 # 深いコピーを返す。JSON にできない値なら理由を添えて die する。
 # コピーを持つので、呼び出し側が元の配列やハッシュを書き換えても値オブジェクトは変わらない。
 sub _json_clone {
-  my ($v, $path, $seen) = @_;
+  my ($v, $path, $seen, $check_only) = @_;
+  no warnings 'recursion';    # JSON::PP は 512 段まで decode できる
   $path //= 'value';
   $seen ||= {};
 
@@ -73,12 +81,17 @@ sub _json_clone {
   }
   return $v if $r eq 'JSON::PP::Boolean';    # true / false は共有の不変オブジェクト
   if ($r eq 'SCALAR' && defined $$v && !ref $$v && ($$v eq '0' || $$v eq '1')) {
+    return 1 if $check_only;
     my $copy = $$v;                          # \1 / \0 は true / false
     return \$copy;
   }
   if ($r eq 'ARRAY' || $r eq 'HASH') {
     die "$path is not a JSON value (circular reference)\n" if $seen->{refaddr $v};
     local $seen->{refaddr $v} = 1;
+    if ($check_only) {
+      _json_clone($_, $path, $seen, 1) for $r eq 'ARRAY' ? @$v : values %$v;    # 検証のみ（path は失敗時に作り直す）
+      return 1;
+    }
     return [map { _json_clone($v->[$_], "${path}[$_]", $seen) } 0 .. $#$v] if $r eq 'ARRAY';
     return {map { ($_ => _json_clone($v->{$_}, "${path}{$_}", $seen)) } sort keys %$v};
   }

@@ -16,7 +16,7 @@ has 'value' => (
   isa     => sub {
     my $err = do {
       local $@;
-      eval { ValueObject::JSONRPC::_json_clone($_[0]); 1 } ? undef : $@;
+      eval { ValueObject::JSONRPC::_json_check($_[0]); 1 } ? undef : $@;
     };
     die "JSON-RPC result must be a JSON value: $err" if $err;
   },

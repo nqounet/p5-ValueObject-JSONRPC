@@ -83,6 +83,18 @@ subtest 'value objects are immutable' => sub {
   like dies { $e->data(1) },    qr/read-only/, 'Error data is read-only';
 };
 
+subtest 'deeply nested values (JSON::PP decodes up to 512 levels)' => sub {
+  my $deep = 1;
+  $deep = [$deep] for 1 .. 500;
+  my @w;
+  local $SIG{__WARN__} = sub { push @w, @_ };
+  my $r = $make{Result}->($deep);
+  my $v = $r->value;
+  $v = $v->[0] for 1 .. 500;
+  is $v,  1,  'value survives the copy';
+  is \@w, [], 'no deep recursion warnings';
+};
+
 subtest 'Id and Code must be finite numbers' => sub {
   for my $v ($INF, -$INF, $NAN) {
     isa_ok dies { "${PKG}::Id"->new(value => $v) },   ["${PKG}::X::InvalidRequest"], "Id $v";

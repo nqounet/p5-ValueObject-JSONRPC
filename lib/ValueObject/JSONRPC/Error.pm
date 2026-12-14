@@ -39,7 +39,7 @@ has 'data' => (
   isa    => sub {
     my $err = do {
       local $@;
-      eval { ValueObject::JSONRPC::_json_clone($_[0], 'data'); 1 } ? undef : $@;
+      eval { ValueObject::JSONRPC::_json_check($_[0], 'data'); 1 } ? undef : $@;
     };
     die "JSON-RPC error data must be a JSON value: $err" if $err;
   },
