@@ -66,6 +66,16 @@ sub _is_json_number {
   return ($flags & (B::SVp_IOK | B::SVp_NOK)) && !($flags & B::SVp_POK) ? 1 : 0;
 }
 
+# エラーメッセージ用の表示。Inf / NaN の表記は Perl のバージョンで異なる（inf / Inf など）ので揃える
+sub _display {
+  my ($v) = @_;
+  return '<undef>' unless defined $v;
+  if (_is_json_number($v) && !_is_finite($v)) {
+    return $v != $v ? 'NaN' : $v > 0 ? 'Inf' : '-Inf';
+  }
+  return "$v";
+}
+
 # 数値として有限か（Inf / NaN でないか）
 sub _is_finite { my ($v) = @_; !($v != $v || $v == $INF || $v == -$INF) }
 

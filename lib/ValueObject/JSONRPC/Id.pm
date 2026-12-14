@@ -14,15 +14,19 @@ has 'value' => (
   default => sub {undef},
 
   # 文字列か有限の数値（Inf / NaN は JSON にできない）か null
-  isa => Maybe [
-    Type::Tiny->new(
-      name       => 'StrOrFiniteNum',
-      parent     => Str | Num,
-      constraint => sub {
-        !ValueObject::JSONRPC::_is_json_number($_) || ValueObject::JSONRPC::_is_finite($_);
-      },
-    )
-  ],
+  isa => Type::Tiny->new(
+    name       => 'StrOrFiniteNumOrNull',
+    parent     => Maybe [Str | Num],
+    constraint => sub {
+      !defined $_ || !ValueObject::JSONRPC::_is_json_number($_) || ValueObject::JSONRPC::_is_finite($_);
+    },
+
+    # Inf / NaN の表記は Perl のバージョンで異なるので揃えて表示する
+    message => sub {
+      my $shown = ref $_ ? Type::Tiny::_dd($_) : 'Value "' . ValueObject::JSONRPC::_display($_) . '"';
+      return qq{$shown did not pass type constraint "StrOrFiniteNumOrNull"};
+    },
+  ),
 );
 
 around new => \&ValueObject::JSONRPC::X::wrap_new;

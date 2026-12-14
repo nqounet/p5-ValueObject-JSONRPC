@@ -96,11 +96,21 @@ subtest 'deeply nested values (JSON::PP decodes up to 512 levels)' => sub {
 };
 
 subtest 'Id and Code must be finite numbers' => sub {
-  for my $v ($INF, -$INF, $NAN) {
-    isa_ok dies { "${PKG}::Id"->new(value => $v) },   ["${PKG}::X::InvalidRequest"], "Id $v";
-    isa_ok dies { "${PKG}::Code"->new(value => $v) }, ["${PKG}::X::InvalidRequest"], "Code $v";
+
+  # テスト名に値を埋め込まない（数値を文字列化すると JSON::PP も文字列として扱うため）
+  for my $case (['Inf', $INF], ['-Inf', -$INF], ['NaN', $NAN]) {
+    my ($name, $v) = @$case;
+    isa_ok dies { "${PKG}::Id"->new(value => $v) },   ["${PKG}::X::InvalidRequest"], "Id $name";
+    isa_ok dies { "${PKG}::Code"->new(value => $v) }, ["${PKG}::X::InvalidRequest"], "Code $name";
   }
   is "${PKG}::Id"->new(value => 'Inf')->value, 'Inf', 'the string "Inf" is a valid id';
+
+  # Perl のバージョンによって inf / Inf と表記が変わるので、メッセージでは揃える
+  like dies   { "${PKG}::Id"->new(value => $INF) },   qr/Value "Inf" did not pass/,  'Id message shows Inf';
+  like dies   { "${PKG}::Id"->new(value => -$INF) },  qr/Value "-Inf" did not pass/, 'Id message shows -Inf';
+  like dies   { "${PKG}::Id"->new(value => $NAN) },   qr/Value "NaN" did not pass/,  'Id message shows NaN';
+  like dies   { "${PKG}::Code"->new(value => $INF) }, qr/got 'Inf'/,                 'Code message shows Inf';
+  like dies   { "${PKG}::Code"->new(value => $NAN) }, qr/got 'NaN'/,                 'Code message shows NaN';
   isa_ok dies { ValueObject::JSONRPC::Codec->new->decode('{"jsonrpc":"2.0","method":"a","id":1e400}') },
     ["${PKG}::X::InvalidRequest"], 'JSON number overflowing to Inf';
 };

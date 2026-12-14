@@ -22,17 +22,17 @@ has 'value' => (
 
     # must be a numeric scalar (reject non-numeric strings)
     unless (looks_like_number($v)) {
-      die qq{JSON-RPC code MUST be an integer, got '} . $v . qq{' };
+      die qq{JSON-RPC code MUST be an integer, got '} . ValueObject::JSONRPC::_display($v) . qq{' };
     }
 
     # reject numeric strings: it must be what JSON::PP encodes as a number
     unless (ValueObject::JSONRPC::_is_json_number($v)) {
-      die qq{JSON-RPC code MUST be an integer, got '} . $v . qq{' };
+      die qq{JSON-RPC code MUST be an integer, got '} . ValueObject::JSONRPC::_display($v) . qq{' };
     }
 
     # must be a finite integer value (Inf == int(Inf) holds, so check finiteness first)
     unless (ValueObject::JSONRPC::_is_finite($v) && $v == int($v)) {
-      die qq{JSON-RPC code MUST be an integer, got '} . $v . qq{' };
+      die qq{JSON-RPC code MUST be an integer, got '} . ValueObject::JSONRPC::_display($v) . qq{' };
     }
   },
 );
