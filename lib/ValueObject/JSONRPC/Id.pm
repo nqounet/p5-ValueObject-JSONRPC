@@ -4,7 +4,6 @@ use warnings;
 use parent 'ValueObject::JSONRPC';
 
 use Moo;
-use B               ();
 use Types::Standard qw(Maybe Str Num);
 use Type::Tiny      ();
 use namespace::clean;
@@ -20,7 +19,7 @@ has 'value' => (
       name       => 'StrOrFiniteNum',
       parent     => Str | Num,
       constraint => sub {
-        (B::svref_2object(\$_)->FLAGS & B::SVf_POK) || ValueObject::JSONRPC::_is_finite($_);
+        !ValueObject::JSONRPC::_is_json_number($_) || ValueObject::JSONRPC::_is_finite($_);
       },
     )
   ],

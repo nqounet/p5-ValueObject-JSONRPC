@@ -4,7 +4,6 @@ use warnings;
 use parent 'ValueObject::JSONRPC';
 
 use Moo;
-use B ();
 use namespace::clean;
 use ValueObject::JSONRPC::X;
 
@@ -26,7 +25,7 @@ has 'message' => (
     my $m = $_[0];
 
     # 文字列であること（空文字列は可）。JSON の数値や Perl の数値は不可
-    unless (defined $m && !ref $m && ref \$m eq 'SCALAR' && B::svref_2object(\$m)->FLAGS & B::SVf_POK) {
+    unless (defined $m && !ref $m && ref \$m eq 'SCALAR' && !ValueObject::JSONRPC::_is_json_number($m)) {
       die qq{JSON-RPC error message must be a string};
     }
   },

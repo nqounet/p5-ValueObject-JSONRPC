@@ -58,6 +58,14 @@ sub _json_check {
   _json_clone($v, $path);    # 失敗時だけ、位置付きのメッセージを得るためにもう一度たどる
 }
 
+# JSON::PP と同じ規則で「数値として encode されるスカラー」か。
+# 古い Perl では数値を一度文字列として使うと POK が立つので、
+# 値を文字列化する処理（length や正規表現など）より先に呼ぶこと。
+sub _is_json_number {
+  my $flags = B::svref_2object(\$_[0])->FLAGS;
+  return ($flags & (B::SVp_IOK | B::SVp_NOK)) && !($flags & B::SVp_POK) ? 1 : 0;
+}
+
 # 数値として有限か（Inf / NaN でないか）
 sub _is_finite { my ($v) = @_; !($v != $v || $v == $INF || $v == -$INF) }
 
@@ -76,7 +84,7 @@ sub _json_clone {
     my $kind = ref \$v;
     die "$path is not a JSON value (\L$kind\E)\n" unless $kind eq 'SCALAR';
     die "$path is not a JSON value (non-finite number)\n"
-      if !(B::svref_2object(\$v)->FLAGS & B::SVf_POK) && !_is_finite($v);
+      if _is_json_number($v) && !_is_finite($v);
     return $v;
   }
   return $v if $r eq 'JSON::PP::Boolean';    # true / false は共有の不変オブジェクト

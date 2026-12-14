@@ -7,7 +7,6 @@ use Moo;
 use namespace::clean;
 use ValueObject::JSONRPC::X;
 use Scalar::Util qw(looks_like_number);
-use B            ();
 
 has 'value' => (
   is       => 'ro',
@@ -26,11 +25,8 @@ has 'value' => (
       die qq{JSON-RPC code MUST be an integer, got '} . $v . qq{' };
     }
 
-    # reject numeric strings: detect if the scalar currently has a POK flag
-    # (i.e. it is stored/known as a string) and looks_like_number succeeded
-    # — in that case we want to refuse (tests expect numeric strings to be rejected).
-    my $sv = B::svref_2object(\$v);
-    if ($sv->POK) {
+    # reject numeric strings: it must be what JSON::PP encodes as a number
+    unless (ValueObject::JSONRPC::_is_json_number($v)) {
       die qq{JSON-RPC code MUST be an integer, got '} . $v . qq{' };
     }
 

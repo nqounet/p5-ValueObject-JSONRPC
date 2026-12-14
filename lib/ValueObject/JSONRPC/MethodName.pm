@@ -5,7 +5,6 @@ use parent 'ValueObject::JSONRPC';
 
 use Moo;
 use Types::Standard qw(Str);
-use B ();
 use namespace::clean;
 use ValueObject::JSONRPC::X;
 
@@ -14,12 +13,13 @@ has 'value' => (
   required => 1,
   isa      => Str->where(
     sub {
+      # must be a string, not a number. Checked first: length() below
+      # stringifies the value, which marks a number as a string on old perls.
+      # The content may still look numeric: "123" is a valid method name.
+      return 0 if ValueObject::JSONRPC::_is_json_number($_);
+
       # must be non-empty
       return 0 unless length $_ > 0;
-
-      # must be a string, not a number (a JSON number decodes without POK).
-      # The content may still look numeric: "123" is a valid method name.
-      return 0 unless B::svref_2object(\$_)->FLAGS & B::SVf_POK;
 
       return 1;
     }
