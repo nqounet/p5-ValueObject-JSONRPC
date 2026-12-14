@@ -20,6 +20,16 @@ sub equals {
   ref $self eq ref $other && $self->to_string eq $other->to_string;
 }
 
+# JSON 値として等しいか（キー順は無視し、数値 / 文字列 / 真偽値は区別する）。
+# Result の value や Error の data のような任意の JSON 値の比較に使う。
+my $CANONICAL;
+sub _json_eq {
+  my ($a, $b) = @_;
+  require JSON::PP;
+  $CANONICAL ||= JSON::PP->new->canonical->allow_nonref;
+  return $CANONICAL->encode($a) eq $CANONICAL->encode($b) ? 1 : 0;
+}
+
 1;
 __END__
 

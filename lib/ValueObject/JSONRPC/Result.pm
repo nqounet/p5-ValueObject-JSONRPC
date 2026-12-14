@@ -4,7 +4,6 @@ use warnings;
 use parent 'ValueObject::JSONRPC';
 
 use Moo;
-use Storable qw(freeze);
 use namespace::clean;
 use ValueObject::JSONRPC::X;
 
@@ -29,33 +28,9 @@ sub equals {
   my ($self, $other) = @_;
   return 0 unless defined $other;
 
-  if (ref $other) {
-
-    # compare with same class
-    if (ref $other eq ref $self) {
-      my $a = $self->value;
-      my $b = $other->value;
-      return 1 if !defined $a    && !defined $b;
-      return 0 unless defined $a && defined $b;
-      if (ref $a || ref $b) {
-        return freeze($a) eq freeze($b) ? 1 : 0;
-      }
-      return $a eq $b ? 1 : 0;
-    }
-
-    # allow comparing to raw array/hashref
-    if (ref $other eq 'ARRAY' || ref $other eq 'HASH') {
-      my $v = $self->value;
-      return 0 unless ref $v;
-      return freeze($v) eq freeze($other) ? 1 : 0;
-    }
-
-    return 0;
-  }
-
-  # other is scalar
-  return 0 unless defined $self->value && !ref $self->value;
-  return $self->value eq $other ? 1 : 0;
+  # 同じクラスなら value 同士、それ以外は生の JSON 値（スカラー / 配列 / ハッシュ）と比べる
+  my $v = ref $other eq ref $self ? $other->value : $other;
+  return ValueObject::JSONRPC::_json_eq($self->value, $v);
 }
 
 around new => \&ValueObject::JSONRPC::X::wrap_new;
@@ -88,8 +63,11 @@ Constructor; C<value> may be undef for a null result.
 
 =head2 equals($other)
 
-Compare with another result object or raw array/hashref/scalar. Deep
-comparison uses L<Storable>'s C<freeze> when necessary.
+Compare with another result object or a raw JSON value (scalar,
+array/hash reference). Returns 1 when both encode to the same canonical
+JSON: hash key order is ignored, while numbers, strings and booleans are
+distinct (C<1>, C<"1"> and C<true> are all different). C<undef> as the
+argument returns 0.
 
 =head1 AUTHOR
 

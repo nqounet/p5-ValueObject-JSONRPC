@@ -35,22 +35,12 @@ has 'data' => (
 
 sub equals {
   my ($self, $other) = @_;
-  return 0 unless defined $other;
+  return 0 unless ref $other && ref $other eq ref $self;
+  return 0 unless $self->code->equals($other->code);
+  return 0 unless $self->message eq $other->message;
 
-  if (ref $other) {
-    return 0 unless ref $other eq ref $self;
-    return 0 unless $self->code->equals($other->code);
-    return 0 unless $self->message eq $other->message;
-
-    # compare data by stringified Storable freeze when both refs
-    if (ref $self->data || ref $other->data) {
-      use Storable qw(freeze);
-      return (defined $self->data && defined $other->data && freeze($self->data) eq freeze($other->data)) ? 1 : 0;
-    }
-    return ($self->data // '') eq ($other->data // '') ? 1 : 0;
-  }
-
-  return 0;
+  # data は任意の JSON 値。省略と undef はどちらも null として扱う
+  return ValueObject::JSONRPC::_json_eq($self->data, $other->data);
 }
 
 around new => \&ValueObject::JSONRPC::X::wrap_new;
@@ -94,6 +84,9 @@ Accessors for the corresponding members.
 =head2 equals($other)
 
 Compare with another error object. Returns 1 for equal, 0 otherwise.
+C<data> is compared as a JSON value: hash key order is ignored, while
+numbers, strings and booleans are distinct. Omitted and C<undef> data
+are both null and therefore equal.
 
 =head1 AUTHOR
 
