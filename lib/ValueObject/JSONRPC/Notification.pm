@@ -42,11 +42,9 @@ around new => \&ValueObject::JSONRPC::X::wrap_new;
 
 1;
 __END__
-=head1 NAME
 
 =encoding utf-8
 
-=head1 NAME
 =head1 NAME
 
 ValueObject::JSONRPC::Notification - JSON-RPC notification value object

@@ -31,6 +31,8 @@ Implemented value objects:
 \- \`ValueObject::JSONRPC::Result\`
 \- \`ValueObject::JSONRPC::Request\`, \`Notification\`, \`SuccessResponse\`, \`ErrorResponse\`
 
+[ValueObject::JSONRPC::Codec](https://metacpan.org/pod/ValueObject%3A%3AJSONRPC%3A%3ACodec) converts JSON text to and from these messages.
+
 SEE ALSO
 
 [ValueObject::JSONRPC::Version](https://metacpan.org/pod/ValueObject%3A%3AJSONRPC%3A%3AVersion), [ValueObject::JSONRPC::MethodName](https://metacpan.org/pod/ValueObject%3A%3AJSONRPC%3A%3AMethodName),
@@ -49,11 +51,11 @@ minil test
 prove -lr t
 ```
 
-# LICENSE
-
 # VERSION
 
 This document corresponds to distribution version $VERSION.
+
+# LICENSE
 
 Copyright (C) nqounet.
 

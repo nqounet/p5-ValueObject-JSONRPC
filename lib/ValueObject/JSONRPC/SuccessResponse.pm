@@ -13,11 +13,12 @@ use ValueObject::JSONRPC::Id;
 
 # Prevent passing an `error` member to a success response
 sub BUILDARGS {
-  my ($class, %args) = @_;
+  my ($class, @args) = @_;
+  my %args = @args == 1 && ref $args[0] eq 'HASH' ? %{$args[0]} : @args;
   if (exists $args{error}) {
     die qq{JSON-RPC success response MUST NOT include an 'error' member};
   }
-  return ref $_[1] ? $_[1] : \%args;
+  return \%args;
 }
 
 has 'jsonrpc' => (
@@ -50,8 +51,6 @@ has 'id' => (
     # allow undef id value (null) in responses
   },
 );
-
-sub _equals_attributes { qw(jsonrpc result id); }
 
 around new => \&ValueObject::JSONRPC::X::wrap_new;
 

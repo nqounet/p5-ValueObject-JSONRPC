@@ -3,6 +3,12 @@ Revision history for Perl extension ValueObject-JSONRPC
 {{$NEXT}}
 
     - 仕様に合わせて検証を緩和: MethodName は "123" のような数値に見える文字列を受け付け（JSON の数値は引き続き拒否）、rpc. で始まる予約名も受け付けて is_reserved で判定できるようにした。Error の message は空文字列を許可
+    - Result の value / Params の value / Error の data を入れ子まで検証し、JSON にできない値（コード参照、glob、任意のオブジェクト、循環参照、Inf / NaN）を拒否。\1 / \0 は true / false として受け付ける
+    - 上記 3 つは生成時に深いコピーを持ち、アクセサもコピーを返すようにした（呼び出し側が元の値や返り値を書き換えても値オブジェクトは変わらない。アクセサに引数を渡すと die）
+    - Id と Code は Inf / NaN を拒否（JSON の 1e400 なども）。Error の message は文字列のみ（数値は拒否）
+    - equals を基底クラスで「同じクラスかつ JSON 値として同じ」比較に統一（Data::Dumper による比較をやめた）。生の値と比べられるのは従来どおり Result のみ。各 POD の equals の説明を実際の挙動に合わせた
+    - SuccessResponse / ErrorResponse にハッシュリファレンスで引数を渡すと error / result の排他チェックをすり抜け、警告も出ていたのを修正
+    - Codec の encode はメッセージ以外（undef、素のハッシュ、空の batch、入れ子の配列など）を分かりやすいメッセージで拒否する
     - Result / Error の equals を JSON 値としての比較（キー順固定の JSON::PP で encode して比較）に変更。キーが複数あるハッシュが同じ内容でも不一致になる、真偽値と数値の比較で die する、1 と "1" が一致する、といった不具合を修正
     - 例外クラス X::MethodNotFound (-32601) を追加（ディスパッチャ向け。値オブジェクトは投げない）
     - ValueObject::JSONRPC::Codec を追加（JSON 文字列 ⇔ メッセージ。batch は要素ごとに メッセージ / X を並べて返す。JSON 実装は既定 JSON::PP で json 引数で差し替え可）。ParseError は Codec が投げる

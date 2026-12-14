@@ -6,6 +6,8 @@ use version;
 our $VERSION = version->declare("v0.1.0");
 
 use Data::Dumper qw(DumperX);
+use Scalar::Util qw(blessed refaddr);
+use B ();
 
 sub to_string {
   local $Data::Dumper::Indent    = 0;
@@ -15,19 +17,73 @@ sub to_string {
   DumperX($_[0]);
 }
 
+# 値オブジェクト同士は「同じクラス」かつ「JSON 値として同じ中身」なら等しい。
+# 生の値とは等しくない（Result だけは生の JSON 値とも比べられる）。
 sub equals {
   my ($self, $other) = @_;
-  ref $self eq ref $other && $self->to_string eq $other->to_string;
+  return 0 unless blessed $other && ref $other eq ref $self;
+  return _json_eq(_comparable($self), _comparable($other));
 }
 
-# JSON 値として等しいか（キー順は無視し、数値 / 文字列 / 真偽値は区別する）。
-# Result の value や Error の data のような任意の JSON 値の比較に使う。
+# 値オブジェクトを比較用の素のデータにする（undef の属性は省略と同じに扱う）
+sub _comparable {
+  my ($v) = @_;
+  return $v unless blessed $v && $v->isa(__PACKAGE__);
+  return {map { defined $v->{$_} ? ($_ => _comparable($v->{$_})) : () } keys %$v};
+}
+
+# JSON 値として等しいか（キー順は無視し、数値 / 文字列 / 真偽値は区別する）
 my $CANONICAL;
+
 sub _json_eq {
   my ($a, $b) = @_;
   require JSON::PP;
   $CANONICAL ||= JSON::PP->new->canonical->allow_nonref;
   return $CANONICAL->encode($a) eq $CANONICAL->encode($b) ? 1 : 0;
+}
+
+my $INF = 9**9**9;
+
+# Moo の coerce 用: JSON 値なら深いコピーに、そうでなければそのまま返す（isa が理由付きで拒否する）
+sub _json_clone_or_keep {
+  my ($v) = @_;
+  my $copy = eval { _json_clone($v) };
+  return $@ ? $v : $copy;
+}
+
+# 数値として有限か（Inf / NaN でないか）
+sub _is_finite { my ($v) = @_; !($v != $v || $v == $INF || $v == -$INF) }
+
+# 任意の JSON 値（Result の value、Params の value、Error の data）を検証し、
+# 深いコピーを返す。JSON にできない値なら理由を添えて die する。
+# コピーを持つので、呼び出し側が元の配列やハッシュを書き換えても値オブジェクトは変わらない。
+sub _json_clone {
+  my ($v, $path, $seen) = @_;
+  $path //= 'value';
+  $seen ||= {};
+
+  my $r = ref $v;
+  if (!$r) {
+    return undef unless defined $v;
+    my $kind = ref \$v;
+    die "$path is not a JSON value (\L$kind\E)\n" unless $kind eq 'SCALAR';
+    die "$path is not a JSON value (non-finite number)\n"
+      if !(B::svref_2object(\$v)->FLAGS & B::SVf_POK) && !_is_finite($v);
+    return $v;
+  }
+  return $v if $r eq 'JSON::PP::Boolean';    # true / false は共有の不変オブジェクト
+  if ($r eq 'SCALAR' && defined $$v && !ref $$v && ($$v eq '0' || $$v eq '1')) {
+    my $copy = $$v;                          # \1 / \0 は true / false
+    return \$copy;
+  }
+  if ($r eq 'ARRAY' || $r eq 'HASH') {
+    die "$path is not a JSON value (circular reference)\n" if $seen->{refaddr $v};
+    local $seen->{refaddr $v} = 1;
+    return [map { _json_clone($v->[$_], "${path}[$_]", $seen) } 0 .. $#$v] if $r eq 'ARRAY';
+    return {map { ($_ => _json_clone($v->{$_}, "${path}{$_}", $seen)) } sort keys %$v};
+  }
+  die "$path is not a JSON value ("
+    . ($r eq 'SCALAR' ? 'scalar reference other than \\0 or \\1' : $r) . ")\n";
 }
 
 1;
@@ -83,12 +139,11 @@ Install prerequisites and run tests locally:
     # or
     prove -lr t
 
-=head1 LICENSE
-
 =head1 VERSION
 
 This document corresponds to distribution version $VERSION.
 
+=head1 LICENSE
 
 Copyright (C) nqounet.
 

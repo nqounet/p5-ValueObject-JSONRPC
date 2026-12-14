@@ -4,6 +4,7 @@ use warnings;
 
 use Moo;
 use Scalar::Util qw(blessed);
+use Carp ();
 use JSON::PP ();
 use namespace::clean;
 
@@ -102,8 +103,14 @@ sub encode {
 }
 
 sub _to_data {
-  my ($self, $m) = @_;
-  return [map { $self->_to_data($_) } @$m] if ref $m eq 'ARRAY';
+  my ($self, $m, $in_batch) = @_;
+  if (ref $m eq 'ARRAY' && !$in_batch) {
+    Carp::croak('encode: batch MUST NOT be empty') unless @$m;
+    return [map { $self->_to_data($_, 1) } @$m];
+  }
+  Carp::croak('encode: expected a Request, Notification, SuccessResponse or ErrorResponse'
+      . ($in_batch ? ' in the batch' : ' or an array reference of them'))
+    unless blessed $m && grep { $m->isa("${PKG}::$_") } qw(Request Notification SuccessResponse ErrorResponse);
 
   my %out = (jsonrpc => $m->jsonrpc->value);
   if ($m->isa("${PKG}::Request") || $m->isa("${PKG}::Notification")) {
@@ -171,5 +178,10 @@ An empty batch dies with C<X::InvalidRequest>.
 
 Returns a JSON string. An array reference becomes a batch. An undefined
 C<Error> data is omitted.
+
+Dies (with a message starting with C<encode:>) when given anything other
+than a Request, Notification, SuccessResponse or ErrorResponse, or an
+array reference of them: an empty array, a nested array or a non-message
+element is rejected.
 
 =cut

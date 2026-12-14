@@ -34,8 +34,8 @@ has 'value' => (
       die qq{JSON-RPC code MUST be an integer, got '} . $v . qq{' };
     }
 
-    # must be an integer value
-    unless ($v == int($v)) {
+    # must be a finite integer value (Inf == int(Inf) holds, so check finiteness first)
+    unless (ValueObject::JSONRPC::_is_finite($v) && $v == int($v)) {
       die qq{JSON-RPC code MUST be an integer, got '} . $v . qq{' };
     }
   },
@@ -67,7 +67,8 @@ must be an integer.
 
 =head2 new(value => $int)
 
-Constructor; C<value> is required and must be an integer.
+Constructor; C<value> is required and must be a finite integer (a
+number, not a numeric string).
 
 =head2 value
 
@@ -75,8 +76,10 @@ Returns the integer code.
 
 =head2 equals($other)
 
-Compare with another code object or a plain integer. Returns 1 for
-equal, 0 otherwise.
+Returns 1 if C<$other> is a C<ValueObject::JSONRPC::Code> with the same
+value, 0 otherwise. Values are compared as JSON values: numbers and
+strings are distinct (C<1> is not C<"1">). A raw scalar or any other
+object is never equal.
 
 =head1 AUTHOR
 

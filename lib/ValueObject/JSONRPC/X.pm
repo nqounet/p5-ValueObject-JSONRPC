@@ -116,6 +116,8 @@ Invalid C<Params>.
 
 =head2 code, message
 
+The JSON-RPC error code and the validation message.
+
 =head2 to_error
 
 Returns a L<ValueObject::JSONRPC::Error> with the standard code and title;

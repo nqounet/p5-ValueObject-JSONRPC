@@ -58,9 +58,10 @@ Returns the version string.
 
 =head2 equals($other)
 
-Compare this object with either a plain string or another
-C<ValueObject::JSONRPC::Version> instance. Returns 1 for equal, 0 for not.
-C<undef> returns 0. When given an object it must be the same class.
+Returns 1 if C<$other> is a C<ValueObject::JSONRPC::Version> with the same
+value, 0 otherwise. Values are compared as JSON values: numbers and
+strings are distinct (C<1> is not C<"1">). A raw scalar or any other
+object is never equal.
 
 =head1 AUTHOR
 

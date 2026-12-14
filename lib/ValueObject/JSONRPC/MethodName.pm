@@ -86,8 +86,10 @@ Returns 1 if the name begins with C<rpc.>, 0 otherwise.
 
 =head2 equals($other)
 
-Compare with a plain string or another C<ValueObject::JSONRPC::MethodName>
-instance. Returns 1 for equal, 0 otherwise. C<undef> returns 0.
+Returns 1 if C<$other> is a C<ValueObject::JSONRPC::MethodName> with the same
+value, 0 otherwise. Values are compared as JSON values: numbers and
+strings are distinct (C<1> is not C<"1">). A raw scalar or any other
+object is never equal.
 
 =head1 AUTHOR
 
